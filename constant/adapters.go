@@ -55,6 +55,9 @@ const (
 	ZeroTier
 	EasyTier
 	GostRelay
+	OneSocks
+	Oppa
+	XStream
 )
 
 const (
@@ -242,6 +245,12 @@ func (at AdapterType) String() string {
 		return "EasyTier"
 	case GostRelay:
 		return "GostRelay"
+	case OneSocks:
+		return "OneSocks"
+	case Oppa:
+		return "Oppa"
+	case XStream:
+		return "XStream"
 	case Relay:
 		return "Relay"
 	case Selector:

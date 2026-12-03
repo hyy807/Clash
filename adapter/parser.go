@@ -172,6 +172,27 @@ func ParseProxy(mapping map[string]any, options ...ProxyOption) (C.Proxy, error)
 			break
 		}
 		proxy, err = outbound.NewMieru(*mieruOption)
+	case "os", "onesocks":
+		oneSocksOption := &outbound.OneSocksOption{BasicOption: basicOption}
+		err = decoder.Decode(mapping, oneSocksOption)
+		if err != nil {
+			break
+		}
+		proxy, err = outbound.NewOneSocks(*oneSocksOption)
+	case "oppa":
+		oppaOption := &outbound.OppaOption{BasicOption: basicOption}
+		err = decoder.Decode(mapping, oppaOption)
+		if err != nil {
+			break
+		}
+		proxy, err = outbound.NewOppa(*oppaOption)
+	case "xhttp", "xstream":
+		xStreamOption := &outbound.XStreamOption{BasicOption: basicOption}
+		err = decoder.Decode(mapping, xStreamOption)
+		if err != nil {
+			break
+		}
+		proxy, err = outbound.NewXStream(*xStreamOption)
 	case "anytls":
 		anytlsOption := &outbound.AnyTLSOption{BasicOption: basicOption}
 		err = decoder.Decode(mapping, anytlsOption)

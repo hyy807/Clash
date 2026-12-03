@@ -54,6 +54,8 @@ type AnyTLSOption struct {
 	IdleSessionTimeout       int              `proxy:"idle-session-timeout,omitempty"`
 	MinIdleSession           int              `proxy:"min-idle-session,omitempty"`
 	DisableReuse             bool             `proxy:"disable-reuse,omitempty"`
+	PrivateAuth              bool             `proxy:"private_auth,omitempty"`
+	PlatformMarker           int              `proxy:"platform_marker,omitempty"`
 }
 
 func (t *AnyTLS) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.Conn, err error) {
@@ -142,6 +144,8 @@ func NewAnyTLS(option AnyTLSOption) (*AnyTLS, error) {
 		IdleSessionTimeout:       time.Duration(option.IdleSessionTimeout) * time.Second,
 		MinIdleSession:           option.MinIdleSession,
 		DisableReuse:             option.DisableReuse,
+		PrivateAuth:              option.PrivateAuth,
+		PlatformMarker:           option.PlatformMarker,
 	}
 	echConfig, err := option.ECHOpts.Parse()
 	if err != nil {

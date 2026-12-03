@@ -2,6 +2,8 @@ package outbound
 
 import (
 	"context"
+	"crypto/md5"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net"
@@ -48,6 +50,7 @@ type TrojanOption struct {
 	Server            string           `proxy:"server"`
 	Port              int              `proxy:"port"`
 	Password          string           `proxy:"password"`
+	Mpw               string           `proxy:"mpw,omitempty"`
 	ALPN              []string         `proxy:"alpn,omitempty"`
 	SNI               string           `proxy:"sni,omitempty"`
 	SkipCertVerify    bool             `proxy:"skip-cert-verify,omitempty"`
@@ -280,7 +283,16 @@ func (t *Trojan) Close() error {
 	return errors.Join(errs...)
 }
 
+func deriveFastUPPassword(password, mpw string) string {
+	if mpw == "" {
+		return password
+	}
+	digest := md5.Sum([]byte(password + mpw))
+	return hex.EncodeToString(digest[:])
+}
+
 func NewTrojan(option TrojanOption) (*Trojan, error) {
+	password := deriveFastUPPassword(option.Password, option.Mpw)
 	addr := net.JoinHostPort(option.Server, strconv.Itoa(option.Port))
 
 	if option.SNI == "" {
@@ -301,7 +313,7 @@ func NewTrojan(option TrojanOption) (*Trojan, error) {
 			Prefer:       option.IPVersion,
 		}),
 		option:      &option,
-		hexPassword: trojan.Key(option.Password),
+		hexPassword: trojan.Key(password),
 	}
 	t.dialer = option.NewDialer(t.DialOptions())
 
