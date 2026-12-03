@@ -186,7 +186,7 @@ func ParseProxy(mapping map[string]any, options ...ProxyOption) (C.Proxy, error)
 			break
 		}
 		proxy, err = outbound.NewOppa(*oppaOption)
-	case "xhttp", "xstream", "heysocks-xhttp":
+	case "xhttp", "xstream", "heysocks-xhttp", "heysocks", "just4test":
 		xStreamOption := &outbound.XStreamOption{BasicOption: basicOption}
 		err = decoder.Decode(mapping, xStreamOption)
 		if err != nil {
