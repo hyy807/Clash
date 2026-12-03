@@ -28,6 +28,8 @@ type ClientConfig struct {
 	Server                   M.Socksaddr
 	Dialer                   N.Dialer
 	TLSConfig                *vmess.TLSConfig
+	DialOut                  func(ctx context.Context) (net.Conn, error)
+	NoTLS                    bool
 	PrivateAuth              bool
 	PlatformMarker           int
 }
@@ -36,6 +38,7 @@ type Client struct {
 	passwordSha256 []byte
 	tlsConfig      *vmess.TLSConfig
 	dialer         N.Dialer
+	dialOut        func(ctx context.Context) (net.Conn, error)
 	server         M.Socksaddr
 	sessionClient  *session.Client
 	padding        atomic.Pointer[padding.PaddingFactory]
@@ -52,6 +55,7 @@ func NewClient(ctx context.Context, config ClientConfig) *Client {
 		passwordSha256: passwordBody,
 		tlsConfig:      config.TLSConfig,
 		dialer:         config.Dialer,
+		dialOut:        config.DialOut,
 		server:         config.Server,
 	}
 	// Initialize the padding state of this client
@@ -74,6 +78,9 @@ func (c *Client) CreateProxy(ctx context.Context, destination M.Socksaddr) (net.
 }
 
 func (c *Client) createOutboundTLSConnection(ctx context.Context) (net.Conn, error) {
+	if c.dialOut != nil {
+		return c.dialOut(ctx)
+	}
 	conn, err := c.dialer.DialContext(ctx, N.NetworkTCP, c.server)
 	if err != nil {
 		return nil, err
