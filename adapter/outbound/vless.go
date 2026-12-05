@@ -56,6 +56,7 @@ type Vless struct {
 }
 
 type VlessOption struct {
+	X365 bool `proxy:"x365,omitempty"` // EFAN x365 framing over xhttp/reality
 	BasicOption
 	Name              string            `proxy:"name"`
 	Server            string            `proxy:"server"`
@@ -488,6 +489,7 @@ func NewVless(option VlessOption) (*Vless, error) {
 	if err != nil {
 		return nil, err
 	}
+	client.X365 = option.X365
 
 	v := &Vless{
 		Base: NewBase(BaseOption{

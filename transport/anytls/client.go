@@ -11,6 +11,7 @@ import (
 	"github.com/ProjectClash/Clash/common/buf"
 	"github.com/ProjectClash/Clash/transport/anytls/padding"
 	"github.com/ProjectClash/Clash/transport/anytls/session"
+	"github.com/ProjectClash/Clash/transport/lightxtreme"
 	"github.com/ProjectClash/Clash/transport/vmess"
 
 	M "github.com/metacubex/sing/common/metadata"
@@ -27,12 +28,17 @@ type ClientConfig struct {
 	Server                   M.Socksaddr
 	Dialer                   N.Dialer
 	TLSConfig                *vmess.TLSConfig
+	DialOut                  func(ctx context.Context) (net.Conn, error)
+	NoTLS                    bool
+	PrivateAuth              bool
+	PlatformMarker           int
 }
 
 type Client struct {
 	passwordSha256 []byte
 	tlsConfig      *vmess.TLSConfig
 	dialer         N.Dialer
+	dialOut        func(ctx context.Context) (net.Conn, error)
 	server         M.Socksaddr
 	sessionClient  *session.Client
 	padding        atomic.Pointer[padding.PaddingFactory]
@@ -40,10 +46,16 @@ type Client struct {
 
 func NewClient(ctx context.Context, config ClientConfig) *Client {
 	pw := sha256.Sum256([]byte(config.Password))
+	passwordBody := pw[:]
+	if config.PrivateAuth {
+		auth := lightxtreme.Auth(config.Password, uint8(config.PlatformMarker))
+		passwordBody = auth[:]
+	}
 	c := &Client{
-		passwordSha256: pw[:],
+		passwordSha256: passwordBody,
 		tlsConfig:      config.TLSConfig,
 		dialer:         config.Dialer,
+		dialOut:        config.DialOut,
 		server:         config.Server,
 	}
 	// Initialize the padding state of this client
@@ -66,6 +78,9 @@ func (c *Client) CreateProxy(ctx context.Context, destination M.Socksaddr) (net.
 }
 
 func (c *Client) createOutboundTLSConnection(ctx context.Context) (net.Conn, error) {
+	if c.dialOut != nil {
+		return c.dialOut(ctx)
+	}
 	conn, err := c.dialer.DialContext(ctx, N.NetworkTCP, c.server)
 	if err != nil {
 		return nil, err
